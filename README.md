@@ -103,3 +103,124 @@
 |Description| Attempts to utilize a JWT token that belongs to another user, admin, or franchisee were unsuccessful. All responses returned a 401 "Unauthorized" response. |
 |Images|![JWT Authorization Failure](images/PartnerIncorrectJWTFailure.png)|
 |Corrections| No corrections necessary as the attack did not succeed. |
+
+
+## Self Tests on Ethan's Site by Ethan (12/7/26)
+
+_Methodology note: I was unable to get the Burp Suite proxy browser to connect (it returned ERR_CONNECTION_RESET even with Intercept off and the listener confirmed active on 127.0.0.1:8080). Evidence was therefore captured via direct HTTP requests from the command line and, where an attack was reproducible in a normal browser, via web-UI screenshots._
+
+|Item|Result|
+| --- | --- |
+|Date|December 7, 2026|
+|Target|https://pizza.trobarg329.click/|
+|Classification| A07 - Authentication Failures |
+|Severity| 3 |
+|Description| The seeded admin account a@jwt.com still used the default password "admin", which returned a valid admin JWT and full administrator access to the dashboard. |
+|Images|![Login with the default admin password shown](images/EthanSelfDefaultAdminLogin.png) ![Admin dashboard reached with the default credentials](images/EthanSelfAdminDashboard.png)|
+|Corrections| Changed the admin password (and the other seeded accounts) away from the known default. |
+
+|Item|Result|
+| --- | --- |
+|Date|December 7, 2026|
+|Target|https://pizza-service.trobarg329.click/|
+|Classification| A05 - Security Misconfiguration |
+|Severity| 1 |
+|Description| Error responses included stack traces that revealed server file paths and code structure. |
+|Images|![Login attempt with a non-existent account](images/EthanSelfBadLogin.png) ![Response body exposing the stack trace and server file paths](images/EthanSelfStackTrace.png)|
+|Corrections| The error handler now returns only the message to the client and keeps the stack in the server logs. |
+
+|Item|Result|
+| --- | --- |
+|Date|December 7, 2026|
+|Target|https://pizza-service.trobarg329.click/|
+|Classification| A04 - Insecure Design |
+|Severity| 2 |
+|Description| The order price was taken from the client's request, so an order could be placed for $0 instead of the real menu price. |
+|Images|![Command-line result that a price-0 order was accepted](images/EthanSelfPricingResult.png)|
+|Corrections| The service now looks up each item's price from the menu by id and ignores the client-supplied price. |
+
+|Item|Result|
+| --- | --- |
+|Date|December 7, 2026|
+|Target|https://pizza-service.trobarg329.click/|
+|Classification| A05 - Security Misconfiguration |
+|Severity| 1 |
+|Description| The public /api/docs endpoint revealed the database host name to unauthenticated callers. |
+|Images|![Command-line result of the /api/docs database host leak](images/EthanSelfDocsLeakResult.png)|
+|Corrections| Removed the database host from the docs response. |
+
+|Item|Result|
+| --- | --- |
+|Date|December 7, 2026|
+|Target|https://pizza-service.trobarg329.click/|
+|Classification| A07 - Authentication Failures |
+|Severity| 1 |
+|Description| Login had no rate limit, so repeated password guesses were never slowed or blocked. |
+|Images|![Command-line result of repeated logins with no lockout](images/EthanSelfRateLimitResult.png)|
+|Corrections| Added rate limiting to the login endpoint. |
+
+
+## Penetration Tests on Megan's Site by Ethan (12/8/26)
+
+_Methodology note: I was unable to get the Burp Suite proxy browser to connect (it returned ERR_CONNECTION_RESET even with Intercept off and the listener confirmed active on 127.0.0.1:8080). Evidence was therefore captured via direct HTTP requests from the command line and, where an attack was reproducible in a normal browser, via web-UI screenshots._
+
+|Item|Result|
+| --- | --- |
+|Date|December 8, 2026|
+|Target|https://pizza.cs329pizza.click/|
+|Classification| A07 - Authentication Failures |
+|Severity| 3 |
+|Description| The default admin account a@jwt.com seemed to still use the password "admin", returning a valid admin JWT (user id 1, role admin). The admin dashboard shows Megan's pizzaPocket franchise and SLC store, though interestingly, all the users were already gone. |
+|Images|![Login with default credentials a@jwt.com / admin](images/EthanPeerDefaultAdminLogin.png) ![Megan's admin dashboard reached with the default credentials](images/EthanPeerAdminDashboard.png)|
+|Corrections| Recommended to Megan: change the default admin password and reseed without a known default. |
+
+|Item|Result|
+| --- | --- |
+|Date|December 8, 2026|
+|Target|https://pizza-service.cs329pizza.click/|
+|Classification| A05 - Security Misconfiguration |
+|Severity| 2 |
+|Description| CORS reflected any requesting origin and set access-control-allow-credentials: true, so any third-party site should theoretically be able to make credentialed cross-origin requests to the API. |
+|Images|![Origin http://evil.example.com reflected with credentials allowed](images/EthanPeerCors.png)|
+|Corrections| Recommended to Megan: reflect only an allowlist of known front-end origins instead of echoing any origin. |
+
+|Item|Result|
+| --- | --- |
+|Date|December 8, 2026|
+|Target|https://pizza-service.cs329pizza.click/|
+|Classification| A05 - Security Misconfiguration |
+|Severity| 1 |
+|Description| Error responses included stack traces exposing server file paths and code structure (such as body-parser internals and the source file database.js at line 207). |
+|Images|![Malformed request returning a stack trace with /usr/src/app paths](images/EthanPeerStackTrace.png)|
+|Corrections| Recommended to Megan: return only the error message to clients and keep the stack in server logs. |
+
+|Item|Result|
+| --- | --- |
+|Date|December 8, 2026|
+|Target|https://pizza-service.cs329pizza.click/|
+|Classification| A05 - Security Misconfiguration |
+|Severity| 1 |
+|Description| The public /api/docs endpoint disclosed the RDS database cluster host to unauthenticated callers. |
+|Images|![Unauthenticated /api/docs exposing the RDS cluster host](images/EthanPeerDocsLeak.png)|
+|Corrections| Recommended to Megan: remove the database host from the docs response. |
+
+|Item|Result|
+| --- | --- |
+|Date|December 8, 2026|
+|Target|https://pizza-service.cs329pizza.click/|
+|Classification| A07 - Authentication Failures |
+|Severity| 1 |
+|Description| Login appeared to have no rate limit; 100 rapid failed guesses were all processed with no 429 and no lockout, potentially allowing unthrottled password brute force. |
+|Images|![100 rapid failed logins all returning 404 with no 429 or lockout](images/EthanPeerRateLimit.png)|
+|Corrections| Recommended to Megan: add rate limiting to the login endpoint. |
+
+Additional note: When testing various attacks on Megan's site, orders I placed declaring price 0 were recorded at the true menu price, so the "$0 order" bypass didn't work.
+
+
+## Combined Learnings
+
+### Ethan
+
+The main thing I learned was from the major vulnerability that my own self-testing completely missed. Megan showed that logging in as a@jwt.com with an empty password (or with no password field at all) returned HTTP 200 and a valid admin token. The cause was a logic bug in getUser: the credential check was written so that when the password was empty or missing, the bcrypt comparison was skipped entirely and any existing user was treated as authenticated. The lesson I take from this is that authentication has to fail closed and inputs should be validated at the boundary. I fixed it by rejecting empty or missing credentials at the login route, always running the bcrypt comparison in getUser, and giving the internal lookup its own path, plus regression tests so it cannot come back.
+
+Another thing I learned had to do with the difference between what the frontend displays and what the backend actually records. Megan pointed out that she could manipulate an order's price down to 0 on the frontend. When I reproduced it against the backend, though, the order was still recorded at the true menu price, because the service recalculates each item's price from the menu and ignores whatever the client sends. That left me with a design question I'm still not sure about though: should the frontend correct the displayed price to match the backend, or deliberately leave the tampered price on screen? Leaving it might actually be the safer choice, since correcting it would tell an attacker their tampering was caught, while letting the fake price stand gives away nothing about what the server really did.
